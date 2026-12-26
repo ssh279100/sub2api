@@ -1,6 +1,6 @@
 <template>
   <!-- Row 1: Core Stats -->
-  <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+  <div class="stat-grid grid grid-cols-2 gap-4 lg:grid-cols-4">
     <!-- Balance -->
     <div v-if="!isSimple" class="card p-4">
       <div class="flex items-center gap-3">
@@ -68,7 +68,7 @@
   </div>
 
   <!-- Row 2: Token Stats -->
-  <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+  <div class="stat-grid grid grid-cols-2 gap-4 lg:grid-cols-4">
     <!-- Today Tokens -->
     <div class="card p-4">
       <div class="flex items-center gap-3">
@@ -400,3 +400,20 @@ const formatTokens = (t: number) => {
 }
 const formatDuration = (ms: number) => ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms.toFixed(0)}ms`
 </script>
+
+<style scoped>
+.stat-grid > .card {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.stat-grid .items-baseline { flex-wrap: wrap; }
+/* 卡片宽度也受侧栏影响，窄卡片给金额留出整行。 */
+@container (max-width: 150px) {
+  .card > .flex { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .card .text-xl { font-size: 18px; }
+}
+@media (max-width: 420px) {
+  .stat-grid { gap: 10px; }
+  .stat-grid > .card { padding: 12px; }
+}
+</style>

@@ -172,6 +172,33 @@ describe('HomeView compact mode', () => {
     expect(modelPlazaDestination(wrapper)).toBe('/model-plaza')
   })
 
+  it('keeps the default home links on the current site and respects admin access', () => {
+    authStore.isAuthenticated = true
+    authStore.isAdmin = true
+    const wrapper = mountHome({ doc_url: 'https://docs.example.com/guide' })
+
+    expect(wrapper.get('.brand').text()).toBe('Test site')
+    expect(wrapper.get('header a[target="_blank"]').attributes('href')).toBe('https://docs.example.com/guide')
+    expect(wrapper.findAllComponents(RouterLinkStub).map(link => link.props('to')))
+      .toEqual(['/admin/dashboard', '/admin/dashboard', '/admin/dashboard'])
+    expect(wrapper.get('.hero a.secondary').attributes('href')).toBe('#connect')
+    expect(wrapper.get('#connect code').text()).toContain(window.location.origin + '/v1/messages')
+    wrapper.unmount()
+  })
+
+  it('uses the configured gateway in all three examples without duplicating the API version', async () => {
+    const wrapper = mountHome({ api_base_url: 'https://gateway.example.com/team/v1/' })
+    const examples = wrapper.findAll('#connect [aria-pressed]')
+    expect(examples.map(tab => tab.text())).toEqual(['cURL', 'Python', 'Claude Code'])
+    expect(wrapper.get('#connect code').text()).toContain('https://gateway.example.com/team/v1/messages')
+    await examples[1].trigger('click')
+    expect(wrapper.get('#connect code').text()).toContain("base_url='https://gateway.example.com/team'")
+    await examples[2].trigger('click')
+    expect(wrapper.get('#connect code').text()).toContain("ANTHROPIC_BASE_URL='https://gateway.example.com/team'")
+    expect(examples[2].attributes('aria-pressed')).toBe('true')
+    wrapper.unmount()
+  })
+
   it('hides the model plaza link when the feature is disabled', () => {
     const wrapper = mountHome({
       compact_home_enabled: true,

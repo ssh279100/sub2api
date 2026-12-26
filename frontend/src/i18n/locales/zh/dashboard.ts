@@ -1,5 +1,8 @@
 export default {
   dashboard: {
+    consoleTitle: '{name} 控制台',
+    consoleDescription: '集中管理 API 密钥，查看账户余额、模型用量和消费趋势。',
+    manageKeys: '管理密钥',
     title: '仪表盘',
     welcomeMessage: '欢迎回来！这是您账户的概览。',
     balance: '余额',
@@ -563,10 +566,10 @@ export default {
     availabilityPrefix: '可用性',
     dialogLatency: '对话延迟',
     endpointPing: '端点 PING',
-    history60pts: '近 {n} 次记录',
+    history60pts: '最近 {n} 次检测',
     nextUpdateIn: '{n}s 后刷新',
-    past: 'PAST',
-    now: 'NOW',
+    past: '过去',
+    now: '现在',
     maintenancePaused: '维护中 · 已暂停时间线采集',
     extraModelsCount: '+ {n} 模型',
     pollEvery: '{n}s 轮询',
@@ -581,8 +584,21 @@ export default {
   channelStatus: {
     title: '渠道状态',
     description: '查看渠道可用性、延迟和近期状态',
-    searchPlaceholder: '搜索渠道...',
-    allProviders: '全部供应商',
+    searchPlaceholder: '搜索线路或模型',
+    allProviders: '全部平台',
+    other: '其他',
+    sort: '排序',
+    defaultSort: '默认排序',
+    multiplier: '倍率',
+    availability: '可用率',
+    average: '平均延迟',
+    samples: '探测均值',
+    status: '状态',
+    latency: '延迟',
+    cache: '缓存命中率',
+    noStats: '暂未统计',
+    noMatches: '没有匹配的渠道',
+    reset: '清除筛选',
     loadError: '加载渠道状态失败',
     detailLoadError: '加载渠道详情失败',
     detailTitle: '渠道详情',
@@ -593,9 +609,9 @@ export default {
       '30d': '30 天'
     },
     overall: {
-      operational: 'OPERATIONAL',
-      degraded: 'DEGRADED',
-      unavailable: 'UNAVAILABLE'
+      operational: '全部正常',
+      degraded: '部分异常',
+      unavailable: '不可用'
     },
     columns: {
       name: '名称',

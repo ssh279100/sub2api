@@ -1,8 +1,11 @@
 <template>
   <AppLayout>
     <MonitorHero
+      v-model:query="query"
+      v-model:provider="provider"
+      v-model:sort="sort"
+      :items="items"
       :overall-status="overallStatus"
-      :interval-seconds="DEFAULT_INTERVAL_SECONDS"
       :window="currentWindow"
       :loading="loading"
       :auto-refresh="autoRefresh"
@@ -13,10 +16,14 @@
     <MonitorCardGrid
       :items="items"
       :window="currentWindow"
-      :countdown-seconds="countdown"
+      :query="query"
+      :provider="provider"
+      :sort="sort"
+      :rates="rates"
       :loading="loading"
       :detail-cache="detailCache"
       @card-click="openDetail"
+      @reset="query = ''; provider = ''"
     />
 
     <MonitorDetailDialog
@@ -41,6 +48,7 @@ import {
 } from '@/api/channelMonitor'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import MonitorHero, {
+  type MonitorSort,
   type MonitorWindow,
   type OverallStatus,
 } from '@/components/user/monitor/MonitorHero.vue'
@@ -48,12 +56,17 @@ import MonitorCardGrid from '@/components/user/monitor/MonitorCardGrid.vue'
 import MonitorDetailDialog from '@/components/user/MonitorDetailDialog.vue'
 import { DEFAULT_INTERVAL_SECONDS, STATUS_OPERATIONAL } from '@/constants/channelMonitor'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
+import userGroupsAPI from '@/api/groups'
 
 const { t } = useI18n()
 const appStore = useAppStore()
 
 // ── State ──
 const items = ref<UserMonitorView[]>([])
+const query = ref('')
+const provider = ref('')
+const sort = ref<MonitorSort>({ key: 'defaultSort', desc: false })
+const rates = ref(new Map<string, number>())
 const loading = ref(false)
 const currentWindow = ref<MonitorWindow>('7d')
 const detailCache = reactive<Record<number, UserMonitorDetail>>({})
@@ -70,7 +83,6 @@ const autoRefresh = useAutoRefresh({
   onRefresh: () => refresh(true),
   shouldPause: () => document.hidden || loading.value,
 })
-const countdown = autoRefresh.countdown
 
 // ── Computed ──
 const overallStatus = computed<OverallStatus>(() => {
@@ -86,7 +98,28 @@ const detailTitle = computed(() => {
   return detailTarget.value?.name || t('channelStatus.detailTitle')
 })
 
-// ── Loaders ──
+// 监控仅提供分组名称。只匹配用户可访问且同名唯一的分组，倍率获取失败时保留原分组名。
+async function loadRates() {
+  try {
+    const [groups, personal] = await Promise.all([userGroupsAPI.getAvailable(), userGroupsAPI.getUserGroupRates()])
+    const result = new Map<string, number>()
+    const seen = new Set<string>()
+    for (const group of groups) {
+      const name = group.name.trim()
+      if (seen.has(name)) {
+        result.delete(name)
+        continue
+      }
+      seen.add(name)
+      const rate = personal[group.id] ?? group.rate_multiplier
+      if (name && Number.isFinite(rate)) result.set(name, rate)
+    }
+    rates.value = result
+  } catch {
+    rates.value = new Map()
+  }
+}
+
 async function reload(silent = false) {
   if (abortController) abortController.abort()
   const ctrl = new AbortController()
@@ -96,6 +129,7 @@ async function reload(silent = false) {
     const res = await listChannelMonitorViews({ signal: ctrl.signal })
     if (ctrl.signal.aborted || abortController !== ctrl) return
     items.value = res.items || []
+    if (!silent && items.value.some(item => item.group_name?.trim())) void loadRates()
   } catch (err: unknown) {
     const e = err as { name?: string; code?: string }
     if (e?.name === 'AbortError' || e?.code === 'ERR_CANCELED') return

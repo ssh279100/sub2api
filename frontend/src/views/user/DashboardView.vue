@@ -1,6 +1,14 @@
 <template>
   <AppLayout>
     <div class="space-y-6">
+      <section class="console-intro">
+        <div>
+          <span class="console-tag"><span aria-hidden="true">✦</span> {{ siteName }} Console</span>
+          <h2>{{ t('dashboard.consoleTitle', { name: siteName }) }}</h2>
+          <p>{{ t('dashboard.consoleDescription') }}</p>
+        </div>
+        <router-link to="/keys" class="btn btn-primary shrink-0">{{ t('dashboard.manageKeys') }}</router-link>
+      </section>
       <div v-if="loading" class="flex items-center justify-center py-12"><LoadingSpinner /></div>
       <template v-else-if="stats">
         <UserDashboardStats :stats="stats" :balance="user?.balance || 0" :is-simple="authStore.isSimpleMode" :platform-quotas="platformQuotas" />
@@ -22,6 +30,12 @@ import UserDashboardRecentUsage from '@/components/user/dashboard/UserDashboardR
 import type { UsageLog, TrendDataPoint, ModelStat, PlatformQuotaItem } from '@/types'
 import { getMyPlatformQuotas } from '@/api/user'
 import { formatDateLocalInput } from '@/utils/format'
+import { useAppStore } from '@/stores/app'
+import { useI18n } from 'vue-i18n'
+
+const appStore = useAppStore()
+const { t } = useI18n()
+const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || 'Sub2API')
 
 const authStore = useAuthStore(); const user = computed(() => authStore.user)
 const stats = ref<UserStatsType | null>(null); const loading = ref(false); const loadingUsage = ref(false); const loadingCharts = ref(false)

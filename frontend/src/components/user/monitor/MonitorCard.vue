@@ -1,147 +1,168 @@
 <template>
-  <button
-    type="button"
-    class="group text-left p-5 rounded-2xl min-h-[280px] w-full bg-white/70 backdrop-blur-xl border border-gray-200/80 shadow-card dark:bg-dark-800/60 dark:border-dark-700/70 hover:-translate-y-1 hover:shadow-card-hover dark:hover:border-primary-500/30 hover:border-gray-300 transition-all duration-300 ease-out flex flex-col"
-    @click="emit('click')"
-  >
-    <!-- Header: icon + name/model + status chip -->
-    <div class="flex items-start gap-3">
-      <span
-        class="w-9 h-9 rounded-xl ring-1 ring-black/5 dark:ring-white/10 grid place-items-center flex-shrink-0"
-        :class="[providerGradient(item.provider), providerTintClass]"
-      >
-        <ProviderIcon :provider="item.provider" :size="20" />
-      </span>
-      <div class="flex-1 min-w-0">
-        <div class="text-base font-semibold truncate text-gray-900 dark:text-gray-100">
+  <article class="monitor-card" @click="emit('click')">
+    <div class="flex w-full items-start gap-3">
+      <div class="provider"><ProviderIcon :provider="item.provider" :size="22" /></div>
+      <div class="min-w-0 flex-1">
+        <button type="button" class="block max-w-full truncate font-bold" :title="item.name">
           {{ item.name }}
-        </div>
-        <div class="mt-0.5 flex items-center gap-1.5 min-w-0">
-          <span
-            class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium flex-shrink-0"
-            :class="providerBadgeClass(item.provider)"
-          >
-            {{ providerLabel(item.provider) }}
-          </span>
-          <!-- 纯配额模式主模型是占位符 "quota"，展示层替换为本地化「配额」标签 -->
-          <span class="font-mono text-xs truncate text-gray-500 dark:text-gray-400">
-            {{ formatMonitorModel(item.primary_model) }}
-          </span>
-          <span
-            v-if="item.group_name"
-            class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 text-gray-600 dark:bg-dark-700 dark:text-gray-300 flex-shrink-0"
-          >
-            {{ item.group_name }}
+        </button>
+        <div class="metadata">
+          <span class="truncate" :title="model">{{ model }}</span>
+          <span v-if="item.group_name" class="rate" :title="item.group_name">
+            {{ rate != null ? t('channelStatus.multiplier') + ' x' + rate : item.group_name }}
           </span>
         </div>
       </div>
-      <span
-        class="px-2.5 py-1 rounded-full text-xs font-semibold flex-shrink-0"
-        :class="statusBadgeClass(item.primary_status)"
-      >
+      <span class="status" :data-status="item.primary_status">
         {{ statusLabel(item.primary_status) }}
       </span>
     </div>
 
-    <!-- Metrics -->
-    <MonitorMetricPair
-      primary-icon="bolt"
-      :primary-label="t('monitorCommon.dialogLatency')"
-      :primary-value="formatLatency(item.primary_latency_ms)"
-      primary-unit="ms"
-      secondary-icon="globe"
-      :secondary-label="t('monitorCommon.endpointPing')"
-      :secondary-value="formatLatency(item.primary_ping_latency_ms)"
-      secondary-unit="ms"
-    />
-
-    <!-- 配额模式：最新用量/余额快照（服务端已按系统开关剥离，此处 flag 为纵深防御） -->
+    <div class="metrics">
+      <div>
+        {{ t('channelStatus.average') }}
+        <strong>{{ average.value }}<small>{{ average.unit }}</small></strong>
+        <span>{{ t('channelStatus.samples') }}</span>
+      </div>
+      <div>
+        {{ t('channelStatus.availability') }}
+        <strong>{{ availabilityValue?.toFixed(2) ?? '—' }}<small v-if="availabilityValue != null">%</small></strong>
+        <span>{{ t(`channelStatus.windowTab.${window}`) }}</span>
+      </div>
+      <div>
+        {{ t('channelStatus.cache') }}
+        <strong>—</strong>
+        <span>{{ t('channelStatus.noStats') }}</span>
+      </div>
+    </div>
     <MonitorQuotaView v-if="quotaVisible" :snapshot="item.latest_quota" class="mt-2" />
-
-    <!-- Divider -->
-    <div class="mt-4 border-t border-gray-100 dark:border-dark-700/60"></div>
-
-    <!-- Availability row -->
-    <MonitorAvailabilityRow
-      :window-label="availabilityLabel"
-      :value="availabilityValue"
-      :samples-label="extraModelsCountLabel"
-    />
-
-    <!-- Timeline -->
-    <MonitorTimeline
-      :buckets="item.timeline"
-      :countdown-seconds="countdownSeconds"
-    />
-  </button>
+    <div class="mt-auto">
+      <MonitorTimeline :buckets="item.timeline">
+        <span v-if="item.extra_models?.length">{{ t('monitorCommon.extraModelsCount', { n: item.extra_models.length }) }}</span>
+      </MonitorTimeline>
+    </div>
+  </article>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { UserMonitorView } from '@/api/channelMonitor'
-import {
-  useChannelMonitorFormat,
-  providerGradient,
-} from '@/composables/useChannelMonitorFormat'
+import { useChannelMonitorFormat } from '@/composables/useChannelMonitorFormat'
 import { isChannelMonitorQuotaVisible } from '@/utils/featureFlags'
 import ProviderIcon from './ProviderIcon.vue'
-import MonitorMetricPair from './MonitorMetricPair.vue'
-import MonitorAvailabilityRow from './MonitorAvailabilityRow.vue'
 import MonitorTimeline from './MonitorTimeline.vue'
 import MonitorQuotaView from '@/components/common/MonitorQuotaView.vue'
-
-// 图标配色与 utils/platformColors.ts 的平台色对齐（新 4 家 + ollama_cloud）。
-const PROVIDER_TINT: Record<string, string> = {
-  openai: 'text-emerald-600 dark:text-emerald-300',
-  anthropic: 'text-orange-600 dark:text-orange-300',
-  gemini: 'text-sky-600 dark:text-sky-300',
-  grok: 'text-zinc-700 dark:text-zinc-200',
-  antigravity: 'text-purple-600 dark:text-purple-300',
-  kimi: 'text-pink-600 dark:text-pink-300',
-  zhipu: 'text-indigo-600 dark:text-indigo-300',
-  deepseek: 'text-teal-600 dark:text-teal-300',
-  opencode_go: 'text-amber-700 dark:text-amber-300',
-  ollama_cloud: 'text-stone-600 dark:text-stone-300',
-}
+import { averageLatency, duration } from './probeMetrics'
 
 const props = defineProps<{
   item: UserMonitorView
   window: '7d' | '15d' | '30d'
   availabilityValue: number | null
-  countdownSeconds: number
+  rate?: number
 }>()
-
-const emit = defineEmits<{
-  (e: 'click'): void
-}>()
-
+const emit = defineEmits<{ (e: 'click'): void }>()
 const { t } = useI18n()
-const {
-  statusLabel,
-  statusBadgeClass,
-  providerLabel,
-  providerBadgeClass,
-  formatLatency,
-  formatMonitorModel,
-} = useChannelMonitorFormat()
-
-const providerTintClass = computed(() =>
-  PROVIDER_TINT[props.item.provider] ?? 'text-gray-500 dark:text-gray-300'
-)
-
-const quotaVisible = computed(
-  () => isChannelMonitorQuotaVisible() && !!props.item.latest_quota
-)
-
-const availabilityLabel = computed(() => {
-  const win = t(`channelStatus.windowTab.${props.window}`)
-  return `${t('monitorCommon.availabilityPrefix')} · ${win}`
-})
-
-const extraModelsCountLabel = computed(() => {
-  const count = props.item.extra_models?.length ?? 0
-  if (count === 0) return undefined
-  return t('monitorCommon.extraModelsCount', { n: count })
-})
+const { statusLabel, providerLabel, formatMonitorModel } = useChannelMonitorFormat()
+const model = computed(() => `${providerLabel(props.item.provider)} · ${formatMonitorModel(props.item.primary_model)}`)
+const average = computed(() => duration(averageLatency(props.item)))
+const quotaVisible = computed(() => isChannelMonitorQuotaVisible() && !!props.item.latest_quota)
 </script>
+
+<style scoped>
+.monitor-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--console-panel);
+  color: var(--console-text);
+  border: 1px solid var(--console-border);
+  box-shadow: var(--console-shadow);
+  cursor: pointer;
+  transition: border-color .18s, box-shadow .18s;
+  container-type: inline-size;
+}
+.monitor-card:is(:hover, :focus-within) {
+  border-color: color-mix(in srgb, var(--console-accent) 40%, var(--console-border));
+  box-shadow: 0 8px 22px #071b3412;
+}
+.provider {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--console-soft);
+}
+.metadata {
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--console-muted);
+}
+.rate {
+  max-width: 56%;
+  flex-shrink: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #7050b8;
+  background: #9566ff20;
+}
+.dark .rate { color: #c7b5ff; }
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--console-muted);
+}
+.status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status[data-status="operational"] { color: #00855e; }
+.status[data-status="degraded"] { color: #996219; }
+.status:is([data-status="failed"], [data-status="error"]) { color: #be3349; }
+.dark .status[data-status="operational"] { color: #34d7a5; }
+.dark .status[data-status="degraded"] { color: #ffc160; }
+.dark .status:is([data-status="failed"], [data-status="error"]) { color: #ff7380; }
+.metrics {
+  display: grid;
+  grid-template-columns: 32% 37% 31%;
+  border-top: 1px solid var(--console-border);
+  margin-top: 20px;
+  padding-top: 16px;
+  font-size: 12px;
+  color: var(--console-muted);
+}
+.metrics > div + div {
+  padding-left: clamp(8px, 3.5cqw, 16px);
+  border-left: 1px solid var(--console-border);
+}
+.metrics strong {
+  display: block;
+  margin: 5px 0 3px;
+  font-size: clamp(18px, 7.6cqw, 26px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.04em;
+  color: var(--console-text);
+  line-height: 1.2;
+}
+.metrics small { font-size: 12px; font-weight: 500; margin-left: 2px; color: var(--console-muted); }
+.metrics span { font-size: 11px; }
+@container (max-width: 285px) {
+  .metrics strong { font-size: 6.5cqw; }
+  .metrics small, .metrics, .rate { font-size: 10px; }
+  .provider { width: 36px; height: 36px; }
+  .metadata { font-size: 11px; }
+}
+@media (max-width: 390px) { .monitor-card { padding: 15px; } }
+</style>

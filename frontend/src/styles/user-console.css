@@ -1,0 +1,121 @@
+/* 仅用于登录后的用户工作区，管理页面继续使用原有配色。 */
+.user-console {
+  --console-base: #f5f8fd;
+  --console-side: #fafdff;
+  --console-header: rgb(251 254 255 / 85%);
+  --console-panel: rgb(255 255 255 / 91%);
+  --console-border: #dee6ee;
+  --console-text: #182939;
+  --console-muted: #56677a;
+  --console-soft: #f0f5f9;
+  --console-accent: #087669;
+  --console-active: #e0f4ee;
+  --console-glow: rgb(99 102 241 / 12%);
+  --console-warm: rgb(244 178 102 / 13%);
+  --console-shadow: 0 3px 12px rgb(38 53 89 / 4%);
+  background: var(--console-base);
+}
+.dark .user-console {
+  --console-base: #101423;
+  --console-side: #141e26;
+  --console-header: rgb(26 37 46 / 86%);
+  --console-panel: rgb(31 45 54 / 94%);
+  --console-border: #32434e;
+  --console-text: #f6f9fc;
+  --console-muted: #a5b5c4;
+  --console-soft: #2a3a45;
+  --console-accent: #92e0c7;
+  --console-active: #203a3b;
+  --console-glow: rgb(82 82 193 / 32%);
+  --console-warm: rgb(192 132 60 / 15%);
+  --console-shadow: 0 4px 18px rgb(3 12 27 / 9%);
+}
+.user-console > .bg-mesh-gradient {
+  background:
+    radial-gradient(ellipse 52% 82% at 86% 18%, var(--console-glow), transparent),
+    radial-gradient(ellipse 42% 76% at 12% 26%, var(--console-warm), transparent);
+}
+.user-console .sidebar {
+  background: var(--console-side);
+  border-color: var(--console-border);
+}
+.user-console .sidebar-header,
+.user-console .sidebar > .border-t,
+.user-console .card-header,
+.user-console .card-footer {
+  border-color: var(--console-border);
+}
+.user-console .sidebar-logo { box-shadow: 0 0 16px var(--console-glow); }
+.user-console .sidebar-link {
+  color: var(--console-muted);
+  border-radius: 9px;
+}
+.user-console .sidebar-link:hover {
+  color: var(--console-text);
+  background: var(--console-soft);
+}
+.user-console .sidebar-link-active,
+.user-console .sidebar-link-active:hover {
+  color: var(--console-accent);
+  background: var(--console-active);
+  font-weight: 600;
+}
+.user-console header.glass {
+  background: var(--console-header);
+  border-color: var(--console-border);
+  backdrop-filter: blur(16px);
+}
+.user-console :is(.card, .stat-card, .table-container, .btn-secondary, .input) {
+  background-color: var(--console-panel);
+  border-color: var(--console-border);
+  box-shadow: var(--console-shadow);
+}
+.user-console :is(.card, .stat-card) { border-radius: 12px; }
+.user-console :is(.table-body, .table th, .table td) { background-color: transparent; }
+.user-console .btn-secondary:hover { background-color: var(--console-soft); }
+.user-console .input:focus { border-color: var(--console-accent); }
+.user-console .btn-primary {
+  background: #227965;
+  border-color: transparent;
+  box-shadow: 0 5px 14px rgb(28 139 107 / 19%);
+  color: white;
+}
+.user-console .btn-primary:hover { background: #196b5c; }
+.user-console .console-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 24px;
+  color: var(--console-text);
+  overflow-wrap: anywhere;
+  border-radius: 24px;
+  border: 1px solid var(--console-border);
+  background:
+    radial-gradient(ellipse 26% 120% at 96% 8%, var(--console-warm), transparent),
+    linear-gradient(110deg, var(--console-warm), transparent 41%, var(--console-glow)),
+    var(--console-header);
+  box-shadow: var(--console-shadow);
+}
+.user-console .console-tag {
+  display: inline-block;
+  border-radius: 99px;
+  background: #e9b45a24;
+  color: #865415;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.dark .user-console .console-tag { color: #ffe2a6; }
+.user-console .console-intro h2 {
+  margin: 12px 0 4px;
+  font-size: clamp(24px, 2.2vw, 32px);
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -.025em;
+}
+.user-console .console-intro p { color: var(--console-muted); font-size: 14px; }
+@media (max-width: 640px) {
+  .user-console .console-intro { padding: 18px; border-radius: 18px; }
+}

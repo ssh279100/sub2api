@@ -1,115 +1,173 @@
 <template>
-  <div class="mt-4 pt-3 border-t border-gray-100 dark:border-dark-700/60">
-    <div
-      class="flex justify-between text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-2"
-    >
+  <div class="history">
+    <div class="mb-2 flex justify-between gap-2">
       <span>{{ t('monitorCommon.history60pts', { n: length }) }}</span>
-      <span class="tabular-nums">{{ t('monitorCommon.nextUpdateIn', { n: countdownSeconds }) }}</span>
+      <slot />
     </div>
-
-    <div
-      v-if="maintenance"
-      class="flex h-5 w-full items-center justify-center rounded border border-dashed border-gray-300 dark:border-dark-600 text-[10px] uppercase tracking-widest text-gray-400"
-    >
-      {{ t('monitorCommon.maintenancePaused') }}
+    <div v-if="maintenance" class="text-center">{{ t('monitorCommon.maintenancePaused') }}</div>
+    <div v-else ref="track" class="track" @mouseleave="dismiss" @keydown.esc.stop="dismiss">
+      <span v-for="n in length - bars.length" :key="'empty-' + n" class="segment"
+            aria-hidden="true" @mouseenter="dismiss" @click.stop="dismiss"></span>
+      <span
+        v-for="(bar, i) in bars"
+        :key="bar.point.checked_at"
+        class="segment"
+        role="img"
+        :data-status="bar.point.status"
+        :class="{ highlighted: active === bar }"
+        :tabindex="i === bars.length - 1 ? 0 : -1"
+        :aria-label="bar.heading + ' · ' + bar.details"
+        @mouseenter="show($event, bar)"
+        @focus="show($event, bar)"
+        @blur="dismiss"
+        @keydown.left.prevent="step($event, -1)"
+        @keydown.right.prevent="step($event, 1)"
+        @click.stop="show($event, bar)"
+      ></span>
     </div>
-    <div v-else class="flex items-end gap-[2px] h-5 w-full">
-      <div
-        v-for="(bar, idx) in displayBars"
-        :key="idx"
-        class="flex-1 min-w-0 rounded-sm"
-        :class="bar.colorClass"
-        :style="{ height: bar.heightPct + '%' }"
-        :title="bar.title"
-      ></div>
-    </div>
-
-    <div
-      class="mt-1 flex justify-between text-[9px] uppercase tracking-widest text-gray-400"
-    >
+    <div class="mt-1.5 flex justify-between text-[11px]">
       <span>{{ t('monitorCommon.past') }}</span>
       <span>{{ t('monitorCommon.now') }}</span>
     </div>
+    <Teleport to="body">
+      <div v-if="active" ref="tooltip" role="tooltip" class="probe-tooltip" :style="position">
+        <strong>{{ active.heading }}</strong>
+        <div>{{ active.details }}</div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, shallowRef, nextTick, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MonitorTimelinePoint } from '@/api/channelMonitor'
 import { useChannelMonitorFormat } from '@/composables/useChannelMonitorFormat'
+import { duration, historyLength } from './probeMetrics'
 
 const props = withDefaults(defineProps<{
   buckets?: MonitorTimelinePoint[]
-  countdownSeconds: number
   length?: number
   maintenance?: boolean
 }>(), {
   buckets: () => [],
-  length: 60,
-  maintenance: false,
+  length: historyLength,
+  maintenance: false
 })
 
 const { t } = useI18n()
-const { statusLabel, formatLatency, formatRelativeTime } = useChannelMonitorFormat()
+const { statusLabel } = useChannelMonitorFormat()
+const track = ref<HTMLElement>()
+const tooltip = ref<HTMLElement>()
+const position = ref({ left: '', top: '', transform: '' })
 
-interface Bar {
-  colorClass: string
-  heightPct: number
-  title: string
+function timestamp(iso: string) {
+  const date = new Date(iso)
+  if (!Number.isFinite(date.getTime())) return '—'
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-// 4 级高度 + 颜色双重编码：高=好+绿，短=坏+红，灰=未测试。
-// 长绿(正常) > 中黄(降级) > 短红(失败/系统错误) > 很短灰(未测试)。
-const STATUS_HEIGHT: Record<string, number> = {
-  operational: 100,
-  degraded: 65,
-  failed: 35,
-  error: 35,
-  empty: 15,
-}
-
-const STATUS_COLOR: Record<string, string> = {
-  operational: 'bg-emerald-500',
-  degraded: 'bg-amber-500',
-  failed: 'bg-red-500',
-  error: 'bg-red-500',
-  empty: 'bg-gray-300 dark:bg-dark-600',
-}
-
-const displayBars = computed<Bar[]>(() => {
-  // Real points come newest-first; convert to oldest-first so the rightmost
-  // bar represents "now". Pad the left with empty placeholders to keep the
-  // bar count stable at `length`.
-  const real = [...(props.buckets ?? [])]
-    .slice(0, props.length)
-    .reverse()
-
-  const padCount = Math.max(0, props.length - real.length)
-  const bars: Bar[] = []
-
-  for (let i = 0; i < padCount; i += 1) {
-    bars.push({
-      colorClass: STATUS_COLOR.empty,
-      heightPct: STATUS_HEIGHT.empty,
-      title: '',
-    })
+// 接口按时间倒序返回，右端固定为最新检测。空位不生成提示。
+const bars = computed(() => (props.buckets ?? []).slice(0, props.length).reverse().map(point => {
+  const latency = duration(point.latency_ms)
+  const ping = duration(point.ping_latency_ms)
+  return {
+    point,
+    heading: `${timestamp(point.checked_at)} · ${statusLabel(point.status)}`,
+    details: `${t('channelStatus.latency')} ${latency.value}${latency.unit} · Ping ${ping.value}${ping.unit}`
   }
+}))
+type Bar = typeof bars.value[number]
+const active = shallowRef<Bar>()
 
-  for (const point of real) {
-    const status = point.status as keyof typeof STATUS_HEIGHT
-    const colorClass = STATUS_COLOR[status] ?? STATUS_COLOR.empty
-    const heightPct = STATUS_HEIGHT[status] ?? STATUS_HEIGHT.empty
-    const latency = formatLatency(point.latency_ms)
-    const relative = formatRelativeTime(point.checked_at)
-    const label = statusLabel(point.status)
-    bars.push({
-      colorClass,
-      heightPct,
-      title: `${relative} · ${label} · ${latency}ms`,
-    })
+async function show(event: Event, bar: Bar) {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const below = rect.top < 84
+  position.value = {
+    left: `${rect.left + rect.width / 2}px`,
+    top: `${below ? rect.bottom + 10 : rect.top - 10}px`,
+    transform: below ? 'translateX(-50%)' : 'translate(-50%, -100%)'
   }
+  active.value = bar
+  await nextTick()
+  if (!tooltip.value || active.value !== bar) return
+  const margin = tooltip.value.offsetWidth / 2 + 8
+  const center = Math.max(margin, Math.min(rect.left + rect.width / 2, document.documentElement.clientWidth - margin))
+  position.value.left = `${center}px`
+}
 
-  return bars
+function step(event: KeyboardEvent, delta: number) {
+  const el = event.currentTarget as HTMLElement
+  const sibling = delta < 0 ? el.previousElementSibling : el.nextElementSibling
+  if (sibling instanceof HTMLElement && sibling.hasAttribute('data-status')) sibling.focus()
+}
+
+function dismiss() { active.value = undefined }
+function outside(event: Event) {
+  if (!track.value?.contains(event.target as Node)) dismiss()
+}
+
+// 仅在提示打开时监听窗口变化，避免每张卡片长期绑定全局事件。
+function removeListeners() {
+  window.removeEventListener('scroll', dismiss, true)
+  window.removeEventListener('resize', dismiss)
+  document.removeEventListener('pointerdown', outside)
+}
+watch(active, (bar, previous) => {
+  if (!bar) removeListeners()
+  else if (!previous) {
+    window.addEventListener('scroll', dismiss, true)
+    window.addEventListener('resize', dismiss)
+    document.addEventListener('pointerdown', outside)
+  }
 })
+watch([bars, () => props.maintenance], dismiss)
+onBeforeUnmount(removeListeners)
 </script>
+
+<style scoped>
+.history {
+  width: 100%;
+  border-top: 1px solid var(--console-border);
+  margin-top: 16px;
+  padding-top: 16px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--console-muted);
+}
+.track { display: flex; height: 20px; margin-inline: -1.5px; }
+.segment { flex: 1; min-width: 0; padding-inline: 1.5px; outline: none; }
+.segment::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--console-border);
+}
+.segment[data-status] { cursor: help; }
+.segment[data-status="operational"]::before { background: #159771; }
+.segment[data-status="degraded"]::before { background: #da971f; }
+.segment:is([data-status="failed"], [data-status="error"])::before { background: #d24c52; }
+.segment:is(.highlighted, :focus-visible)::before {
+  position: relative;
+  z-index: 1;
+  transform: scaleY(1.12);
+  box-shadow: 0 0 0 2px #d7d9ff, 0 0 0 4px #7168e0;
+}
+.probe-tooltip {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #202330;
+  color: #e6e9f0;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px #03081738;
+}
+.probe-tooltip strong { display: block; color: white; margin-bottom: 3px; }
+</style>

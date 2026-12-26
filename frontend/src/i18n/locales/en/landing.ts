@@ -14,100 +14,55 @@ export default {
     login: 'Login',
     getStarted: 'Get Started',
     goToDashboard: 'Go to Dashboard',
-    // User-focused value proposition
-    heroSubtitle: 'One Key, All AI Models',
-    heroDescription: 'No need to manage multiple subscriptions. Access Claude, GPT, Gemini and more with a single API key',
-    tags: {
-      subscriptionToApi: 'Subscription to API',
-      stickySession: 'Session Persistence',
-      realtimeBilling: 'Pay As You Go'
+    hero: {
+      title: 'Every AI request,',
+      accent: 'delivered reliably.',
+      description: 'Connect through one OpenAI or Anthropic compatible endpoint. Let the gateway handle upstream routing so you can focus on your product.',
+      connect: 'How to connect',
+      explore: 'Explore',
+      models: 'Claude, GPT and Gemini through one API',
+      failover: 'Switch routes automatically on failure',
+      cost: 'Track token usage for every request'
     },
-    // Pain points section
-    painPoints: {
-      title: 'Sound Familiar?',
-      items: {
-        expensive: {
-          title: 'High Subscription Costs',
-          desc: 'Paying for multiple AI subscriptions that add up every month'
-        },
-        complex: {
-          title: 'Account Chaos',
-          desc: 'Managing scattered accounts and API keys across different platforms'
-        },
-        unstable: {
-          title: 'Service Interruptions',
-          desc: 'Single accounts hitting rate limits and disrupting your workflow'
-        },
-        noControl: {
-          title: 'No Usage Control',
-          desc: "Can't track where your money goes or limit team member usage"
-        }
-      }
-    },
-    // Solutions section
-    solutions: {
-      title: 'We Solve These Problems',
-      subtitle: 'Three simple steps to stress-free AI access'
+    routing: {
+      label: 'Smart routing',
+      title: 'Every request',
+      accent: 'finds its orbit.',
+      description: 'The gateway balances requests across available upstream accounts based on current load. If a route fails, it tries another available route.',
+      hint: 'Move your pointer over the orbits to scatter the stars.',
+      Claude: 'Use Opus, Sonnet and Haiku with the Messages API or Claude Code.',
+      GPT: 'Access GPT and Codex through Chat Completions and Responses.',
+      Gemini: 'Work with long documents or combine text and images in one request.',
+      Antigravity: 'Additional upstream routes help distribute traffic at peak hours.'
     },
     features: {
-      unifiedGateway: 'One-Click Access',
-      unifiedGatewayDesc: 'Get a single API key to call all connected AI models. No separate applications needed.',
-      multiAccount: 'Always Reliable',
-      multiAccountDesc: 'Smart routing across multiple upstream accounts with automatic failover. Say goodbye to errors.',
-      balanceQuota: 'Pay What You Use',
-      balanceQuotaDesc: 'Usage-based billing with quota limits. Full visibility into team consumption.'
+      label: 'Core features',
+      title: 'Reliability comes first',
+      key: { title: 'One key for all your models', description: 'Access every model in your group with one API key. No separate accounts to manage.' },
+      server: { title: 'Load balancing', description: 'Spread traffic across accounts to reduce queues and recover from upstream failures.' },
+      chartBar: { title: 'Usage tracking', description: 'Track input and output tokens and set a separate spending limit for each key.' },
+      shield: { title: 'Session persistence', description: 'Keep conversations on the same route to reuse cached context and reduce costs.' },
+      globe: { title: 'API compatibility', description: 'Use OpenAI, Anthropic or Gemini clients with a new endpoint and key.' }
     },
-    // Comparison section
-    comparison: {
-      title: 'Why Choose Us?',
-      headers: {
-        feature: 'Comparison',
-        official: 'Official Subscriptions',
-        us: 'Our Platform'
-      },
-      items: {
-        pricing: {
-          feature: 'Pricing',
-          official: 'Fixed monthly fee, pay even if unused',
-          us: 'Pay only for what you use'
-        },
-        models: {
-          feature: 'Model Selection',
-          official: 'Single provider only',
-          us: 'Switch between models freely'
-        },
-        management: {
-          feature: 'Account Management',
-          official: 'Manage each service separately',
-          us: 'Unified key, one dashboard'
-        },
-        stability: {
-          feature: 'Stability',
-          official: 'Single account rate limits',
-          us: 'Multi-account pool, auto-failover'
-        },
-        control: {
-          feature: 'Usage Control',
-          official: 'Not available',
-          us: 'Quotas & detailed analytics'
-        }
-      }
+    billing: {
+      label: 'Transparent billing',
+      title: 'See the cost',
+      accent: 'of every request.',
+      description: 'Track input, output, cache reads and cache writes separately. Filter by date, key or model to see the cost and latency of each request.',
+      usage: 'Compare token usage and costs by model',
+      limits: 'Set spending limits for individual project keys',
+      details: 'Review request logs to find unexpected costs'
     },
-    providers: {
-      title: 'Supported AI Models',
-      description: 'One API, Multiple Choices',
-      supported: 'Supported',
-      soon: 'Soon',
-      claude: 'Claude',
-      gemini: 'Gemini',
-      antigravity: 'Antigravity',
-      more: 'More'
+    connect: {
+      label: 'Quick start',
+      title: 'Change the base URL',
+      accent: 'and take off.',
+      description: 'Keep using your SDK, Claude Code or Codex. Enter the endpoint below, add your key and select a model available to your group.'
     },
-    // CTA section
     cta: {
-      title: 'Ready to Get Started?',
-      description: 'Sign up now and get free trial credits to experience seamless AI access',
-      button: 'Sign Up Free'
+      title: 'Your next request',
+      accent: 'starts here.',
+      description: 'Sign in, create a key and send your first request.'
     },
     footer: {
       allRightsReserved: 'All rights reserved.'

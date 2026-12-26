@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
 import ChannelStatusV1View from '../ChannelStatusV1View.vue'
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), status: vi.fn() }))
+const mocks = vi.hoisted(() => ({ list: vi.fn(), status: vi.fn(), groups: vi.fn(), rates: vi.fn() }))
 vi.mock('@/api/channelMonitor', () => mocks)
+vi.mock('@/api/groups', () => ({ default: { getAvailable: mocks.groups, getUserGroupRates: mocks.rates } }))
 vi.mock('@/stores/app', () => ({ useAppStore: () => ({ cachedPublicSettings: { channel_monitor_enabled: true }, showError: vi.fn() }) }))
 vi.mock('vue-i18n', async () => ({
   ...await vi.importActual<typeof import('vue-i18n')>('vue-i18n'),
@@ -34,7 +35,7 @@ function mountView() {
         <button class="refresh" @click="$emit('refresh')">Refresh</button>
       </div>` },
       MonitorCardGrid: false,
-      MonitorCard: { props: ['availabilityValue'], template: '<output>{{ availabilityValue }}</output>' }
+      MonitorCard: { props: ['availabilityValue', 'rate'], template: '<output :data-rate="rate">{{ availabilityValue }}</output>' }
     } }
   })
 }
@@ -73,5 +74,38 @@ describe('channel monitor automatic detail refresh', () => {
     await wrapper.get('.refresh').trigger('click')
     await flushPromises()
     expect(wrapper.get('output').text()).toBe('98')
+  })
+})
+
+describe('渠道分组倍率', () => {
+  beforeEach(() => {
+    mocks.list.mockResolvedValue({ items: [{ id: 1, name: '线路', group_name: '标准', availability_7d: 99 }] })
+    mocks.groups.mockResolvedValue([{ id: 7, name: '标准', rate_multiplier: 1.2 }])
+    mocks.rates.mockResolvedValue({ 7: 0.5 })
+  })
+
+  it('优先显示用户专属倍率，未设置时使用分组倍率', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.get('output').attributes('data-rate')).toBe('0.5')
+    mocks.rates.mockResolvedValue({})
+    await wrapper.get('.refresh').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('output').attributes('data-rate')).toBe('1.2')
+  })
+
+  it('分组重名或倍率接口不可用时仍显示监控数据，不猜测倍率', async () => {
+    mocks.groups.mockResolvedValueOnce([
+      { id: 7, name: '标准', rate_multiplier: 1.2 },
+      { id: 8, name: '标准', rate_multiplier: 2 }
+    ])
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.get('output').attributes('data-rate')).toBeUndefined()
+    mocks.rates.mockRejectedValueOnce(new Error('网络异常'))
+    await wrapper.get('.refresh').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('output').attributes('data-rate')).toBeUndefined()
+    expect(wrapper.get('output').text()).toBe('99')
   })
 })

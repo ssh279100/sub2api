@@ -14,100 +14,55 @@ export default {
     login: '登录',
     getStarted: '立即开始',
     goToDashboard: '进入控制台',
-    // 新增：面向用户的价值主张
-    heroSubtitle: '一个密钥，畅用多个 AI 模型',
-    heroDescription: '无需管理多个订阅账号，一站式接入 Claude、GPT、Gemini 等主流 AI 服务',
-    tags: {
-      subscriptionToApi: '订阅转 API',
-      stickySession: '会话保持',
-      realtimeBilling: '按量计费'
+    hero: {
+      title: '让每一次 AI 调用，',
+      accent: '都稳稳抵达。',
+      description: '通过统一的 OpenAI / Anthropic 兼容接口，让网关为你调度多条上游线路。少维护几套账号和密钥，多花时间打磨产品。',
+      connect: '查看接入方式',
+      explore: '向下探索',
+      models: 'Claude、GPT、Gemini，一个接口全部调用',
+      failover: '上游异常时，自动切换可用线路',
+      cost: '按 token 统计用量，每一笔都能追溯'
     },
-    // 用户痛点区块
-    painPoints: {
-      title: '你是否也遇到这些问题？',
-      items: {
-        expensive: {
-          title: '订阅费用高',
-          desc: '每个 AI 服务都要单独订阅，每月支出越来越多'
-        },
-        complex: {
-          title: '多账号难管理',
-          desc: '不同平台的账号、密钥分散各处，管理起来很麻烦'
-        },
-        unstable: {
-          title: '服务不稳定',
-          desc: '单一账号容易触发限制，影响正常使用'
-        },
-        noControl: {
-          title: '用量无法控制',
-          desc: '不知道钱花在哪了，也无法限制团队成员的使用'
-        }
-      }
-    },
-    // 解决方案区块
-    solutions: {
-      title: '我们帮你解决',
-      subtitle: '简单三步，开始省心使用 AI'
+    routing: {
+      label: '智能路由',
+      title: '每个请求，',
+      accent: '都走最优的星轨。',
+      description: '网关会根据上游线路的可用性和当前负载分配请求。遇到线路故障时，自动尝试其他可用线路。',
+      hint: '把鼠标移到右侧星轨上，拨动看看。',
+      Claude: '通过 Messages 接口调用 Opus、Sonnet 和 Haiku，也可连接 Claude Code。',
+      GPT: '支持 GPT 和 Codex，兼容 Chat Completions 与 Responses 接口。',
+      Gemini: '用 Gemini 处理长文本，或在同一次请求里传入图片和文字。',
+      Antigravity: '提供额外的上游选择，在繁忙时段分担请求。'
     },
     features: {
-      unifiedGateway: '一键接入',
-      unifiedGatewayDesc: '获取一个 API 密钥，即可调用所有已接入的 AI 模型，无需分别申请。',
-      multiAccount: '稳定可靠',
-      multiAccountDesc: '智能调度多个上游账号，自动切换和负载均衡，告别频繁报错。',
-      balanceQuota: '用多少付多少',
-      balanceQuotaDesc: '按实际使用量计费，支持设置配额上限，团队用量一目了然。'
+      label: '核心能力',
+      title: '稳定，是一切的起点',
+      key: { title: '一把密钥，全部模型', description: '创建一把 API 密钥，就能调用分组内的模型，无需为每个平台分别管理账号。' },
+      server: { title: '多线路调度', description: '把请求分配到可用的上游账号，减少高峰期排队和单条线路故障带来的影响。' },
+      chartBar: { title: '用量看得见', description: '按输入和输出的 token 数量统计用量，还能为每把密钥单独设置额度。' },
+      shield: { title: '会话保持', description: '同一会话优先沿用原来的线路，方便复用缓存，降低长对话的重复开销。' },
+      globe: { title: '协议兼容', description: '支持 OpenAI、Anthropic 和 Gemini 协议，现有工具只需调整接口地址和密钥。' }
     },
-    // 优势对比
-    comparison: {
-      title: '为什么选择我们？',
-      headers: {
-        feature: '对比项',
-        official: '官方订阅',
-        us: '本平台'
-      },
-      items: {
-        pricing: {
-          feature: '付费方式',
-          official: '固定月费，用不完也付',
-          us: '按量付费，用多少付多少'
-        },
-        models: {
-          feature: '模型选择',
-          official: '单一服务商',
-          us: '多模型随意切换'
-        },
-        management: {
-          feature: '账号管理',
-          official: '每个服务单独管理',
-          us: '统一密钥，一站管理'
-        },
-        stability: {
-          feature: '服务稳定性',
-          official: '单账号易触发限制',
-          us: '多账号池，自动切换'
-        },
-        control: {
-          feature: '用量控制',
-          official: '无法限制',
-          us: '可设配额、查明细'
-        }
-      }
+    billing: {
+      label: '透明计费',
+      title: '每一次调用，',
+      accent: '都有一笔清楚的账。',
+      description: '输入、输出、缓存写入和读取分别统计。按日期、密钥或模型筛选，查看每条请求的耗时和费用。',
+      usage: '按模型查看 token 用量和费用',
+      limits: '为不同项目的密钥分别设置额度上限',
+      details: '逐条核对请求明细，定位异常开销'
     },
-    providers: {
-      title: '已支持的 AI 模型',
-      description: '一个 API，多种选择',
-      supported: '已支持',
-      soon: '即将推出',
-      claude: 'Claude',
-      gemini: 'Gemini',
-      antigravity: 'Antigravity',
-      more: '更多'
+    connect: {
+      label: '快速接入',
+      title: '改一个 Base URL，',
+      accent: '就能起飞。',
+      description: '沿用现有的 SDK、Claude Code 或 Codex。填入下方地址和你的密钥，选择分组中可用的模型即可开始调用。'
     },
-    // CTA 区块
     cta: {
-      title: '准备好开始了吗？',
-      description: '注册即可获得免费试用额度，体验一站式 AI 服务',
-      button: '免费注册'
+      title: '下一次调用，',
+      accent: '从这里出发。',
+      description: '登录控制台，创建密钥，发出你的第一个请求。'
     },
     footer: {
       allRightsReserved: '保留所有权利。'
