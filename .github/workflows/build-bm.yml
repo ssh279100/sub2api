@@ -71,9 +71,8 @@ jobs:
             [.manifests[].platform | select(.os == "linux") | .architecture]
             | contains(["amd64", "arm64"])'
           {
-            echo '## bm 成品镜像'
-            echo "- 提交号 `$GITHUB_SHA`"
-            echo "- 部署地址 `$ref`"
-            echo '- 已核验 linux/amd64 和 linux/arm64'
-            echo '- 仅构建，未部署到服务器。'
+            printf '%s\n' '## bm 成品镜像'
+            printf -- '- 提交号 `%s`\n' "$GITHUB_SHA"
+            printf -- '- 部署地址 `%s`\n' "$ref"
+            printf '%s\n' '- 已核验 linux/amd64 和 linux/arm64' '- 仅构建，未部署到服务器。'
           } >> "$GITHUB_STEP_SUMMARY"
